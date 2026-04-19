@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Complex Analysis Explorer</title>
+<script src="https://cdn.plot.ly/plotly-2.35.0.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --border: #2a2a3a;
+    --text: #e0e0e8;
+    --muted: #8888a0;
+    --accent: #6c8cff;
+    --accent2: #ff6c8c;
+    --accent3: #6cffc8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  header {
+    text-align: center;
+    padding: 3rem 1rem 1.5rem;
+    background: linear-gradient(180deg, #16162a 0%, var(--bg) 100%);
+  }
+
+  header h1 {
+    font-size: 2.4rem;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 1.05rem;
+    margin-top: 0.5rem;
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 1.5rem 1rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .controls button {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1.1rem;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Courier New', monospace;
+  }
+
+  .controls button:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .controls button.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .card {
+    max-width: 1100px;
+    margin: 0 auto 2rem;
+    padding: 0 1rem;
+  }
+
+  .card-inner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 1.5rem 2rem 0.5rem;
+  }
+
+  .card-header h2 {
+    font-size: 1.35rem;
+    font-weight: 400;
+  }
+
+  .card-header .formula {
+    font-family: 'Courier New', monospace;
+    color: var(--accent);
+    font-size: 0.95rem;
+    margin-top: 0.3rem;
+  }
+
+  .card-header .description {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 0.35rem;
+  }
+
+  .plot-container {
+    width: 100%;
+    height: 520px;
+  }
+
+  .plot-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+
+  .plot-pair .plot-container {
+    height: 380px;
+  }
+
+  .controls-row {
+    padding: 0.75rem 2rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .controls-row label {
+    font-size: 0.88rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .controls-row input[type="range"] {
+    flex: 1;
+    min-width: 140px;
+    accent-color: var(--accent);
+    height: 4px;
+  }
+
+  .controls-row .val {
+    font-family: 'Courier New', monospace;
+    color: var(--accent);
+    min-width: 2.5rem;
+    text-align: right;
+    font-size: 1rem;
+  }
+
+  .controls-row select,
+  .controls-row .mini-btn {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.7rem;
+    border-radius: 8px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .controls-row select:hover,
+  .controls-row .mini-btn:hover { border-color: var(--accent); }
+
+  .controls-row .mini-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .readout {
+    margin: 0 2rem 1rem;
+    padding: 0.9rem 1rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    color: var(--text);
+    line-height: 1.75;
+  }
+
+  .readout .lbl { color: var(--muted); }
+  .readout .z1 { color: var(--accent); }
+  .readout .z2 { color: var(--accent2); }
+  .readout .z3 { color: var(--accent3); }
+
+  .legend-hint {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .math-block {
+    padding: 0.4rem 2rem 1rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .two-col .plot-container { height: 360px; }
+
+  .cr-status {
+    padding: 0.5rem 2rem 1.25rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+  }
+
+  .cr-status .ok { color: var(--accent3); }
+  .cr-status .bad { color: var(--accent2); }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding: 1rem 1rem 2rem;
+  }
+
+  @media (max-width: 720px) {
+    header h1 { font-size: 1.6rem; }
+    .plot-container { height: 360px; }
+    .plot-pair { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .card-header { padding: 1rem 1rem 0.4rem; }
+    .controls-row { padding: 0.5rem 1rem 1rem; }
+    .readout { margin: 0 1rem 1rem; }
+    .math-block { padding: 0.4rem 1rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Complex Analysis Explorer</h1>
+  <p>An interactive tour of complex numbers and functions of a complex variable — Argand arithmetic, roots of unity, Euler's formula, analyticity, singularities, the residue theorem, and the Riemann sphere.</p>
+</header>
+
+<div class="controls" id="topic-buttons"></div>
+
+<div id="cards-container"></div>
+
+<div class="legend-hint">Drag to pan · Scroll to zoom · Double-click to reset · Drag points on the Argand plane to move them</div>
+
+<footer>Vanilla HTML / CSS / JavaScript · Plotly.js · KaTeX · British English throughout</footer>
+
+<script>
+// ─── Complex arithmetic helpers ────────────────────────────────────
+const C = {
+  add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y }),
+  sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y }),
+  mul: (a, b) => ({ x: a.x * b.x - a.y * b.y, y: a.x * b.y + a.y * b.x }),
+  conj: a => ({ x: a.x, y: -a.y }),
+  abs2: a => a.x * a.x + a.y * a.y,
+  abs: a => Math.hypot(a.x, a.y),
+  arg: a => Math.atan2(a.y, a.x),
+  inv: a => { const d = a.x * a.x + a.y * a.y; return { x: a.x / d, y: -a.y / d }; },
+  div: (a, b) => C.mul(a, C.inv(b)),
+  fromPolar: (r, t) => ({ x: r * Math.cos(t), y: r * Math.sin(t) }),
+  scale: (a, s) => ({ x: a.x * s, y: a.y * s }),
+  exp: a => {
+    const e = Math.exp(a.x);
+    return { x: e * Math.cos(a.y), y: e * Math.sin(a.y) };
+  },
+};
+
+function fmtC(z, digits = 3) {
+  const r = Number(z.x.toFixed(digits));
+  const i = Number(z.y.toFixed(digits));
+  if (i === 0) return `${r}`;
+  if (r === 0) return `${i}i`;
+  return `${r} ${i >= 0 ? '+' : '−'} ${Math.abs(i)}i`;
+}
+
+function fmtPolar(z, digits = 3) {
+  const r = C.abs(z).toFixed(digits);
+  const t = (C.arg(z) * 180 / Math.PI).toFixed(1);
+  return `${r} ∠ ${t}°`;
+}
+
+function linspace(a, b, n) {
+  const arr = [];
+  if (n === 1) return [a];
+  const step = (b - a) / (n - 1);
+  for (let i = 0; i < n; i++) arr.push(a + i * step);
+  return arr;
+}
+
+// ─── Plotly layout template ───────────────────────────────────────
+const LAYOUT = {
+  paper_bgcolor: 'transparent',
+  plot_bgcolor: 'rgba(0,0,0,0)',
+  font: { color: '#c0c0d0', family: 'Segoe UI, system-ui, sans-serif', size: 12 },
+  margin: { l: 50, r: 20, t: 20, b: 40 },
+  xaxis: {
+    gridcolor: 'rgba(255,255,255,0.06)',
+    zerolinecolor: 'rgba(255,255,255,0.2)',
+    zerolinewidth: 1,
+  },
+  yaxis: {
+    gridcolor: 'rgba(255,255,255,0.06)',
+    zerolinecolor: 'rgba(255,255,255,0.2)',
+    zerolinewidth: 1,
+  },
+  legend: {
+    bgcolor: 'rgba(15,15,19,0.75)',
+    bordercolor: 'rgba(255,255,255,0.1)',
+    borderwidth: 1,
+    font: { size: 11 },
+    x: 1, xanchor: 'right', y: 1,
+  },
+  dragmode: 'pan',
+};
+
+const COL = {
+  grid: 'rgba(255,255,255,0.06)',
+  axis: 'rgba(255,255,255,0.18)',
+  accent: '#6c8cff',
+  accent2: '#ff6c8c',
+  accent3: '#6cffc8',
+  white: '#ffffff',
+  muted: '#8888a0',
+  warn: '#ffc86c',
+  purple: '#c86cff',
+};
+
+// ─── Topic registry ───────────────────────────────────────────────
+const TOPICS = [
+  { id: 'arith', name: '1. Arithmetic', title: 'Complex arithmetic on the Argand plane',
+    subtitle: 'z\u2081 + z\u2082, z\u2081z\u2082, $\\bar z_1$, $1/z_1$ shown as vectors' },
+  { id: 'roots', name: '2. Roots of unity', title: 'Polar form, De Moivre, roots of unity',
+    subtitle: 'n-th roots form a regular polygon on a circle of radius $|z_0|^{1/n}$' },
+  { id: 'euler', name: '3. Euler', title: "Euler's formula and the unit circle",
+    subtitle: '$e^{i\\theta} = \\cos\\theta + i\\sin\\theta$' },
+  { id: 'analytic', name: '4. Analytic', title: 'Analytic functions and Cauchy–Riemann',
+    subtitle: '$\\partial u/\\partial x = \\partial v/\\partial y,\\quad \\partial u/\\partial y = -\\partial v/\\partial x$' },
+  { id: 'sing', name: '5. Singularities', title: 'Singularities and Laurent expansion',
+    subtitle: 'removable, pole of order m, essential' },
+  { id: 'residue', name: '6. Residue theorem', title: 'Residue theorem and contour integration',
+    subtitle: '$\\displaystyle \\oint_\\gamma f(z)\\,dz = 2\\pi i \\sum \\mathrm{Res}$' },
+  { id: 'sphere', name: '7. Riemann sphere', title: 'The Riemann sphere',
+    subtitle: 'Stereographic projection from $\\mathbb C \\cup \\{\\infty\\}$' },
+];
+
+const state = { activeId: null, plots: {} };
+
+// ─── Card builder ─────────────────────────────────────────────────
+function createCard(topic, bodyHtml) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = `card-${topic.id}`;
+  card.innerHTML = `
+    <div class="card-inner">
+      <div class="card-header">
+        <h2>${topic.title}</h2>
+        <div class="description">${topic.subtitle}</div>
+      </div>
+      ${bodyHtml}
+    </div>`;
+  return card;
+}
+
+function showTopic(id) {
+  state.activeId = id;
+  document.querySelectorAll('#topic-buttons button').forEach(b => {
+    b.classList.toggle('active', b.dataset.id === id);
+  });
+  TOPICS.forEach(t => {
+    const c = document.getElementById(`card-${t.id}`);
+    if (c) c.style.display = (t.id === id) ? '' : 'none';
+  });
+  // Many Plotly plots need a resize after first show
+  window.dispatchEvent(new Event('resize'));
+  // Re-render math for newly-visible card
+  if (window.renderMathInElement) {
+    renderMathInElement(document.getElementById(`card-${id}`), {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false },
+      ],
+    });
+  }
+  if (INIT[id] && !state.plots[id]) {
+    INIT[id]();
+    state.plots[id] = true;
+  } else if (REDRAW[id]) {
+    REDRAW[id]();
+  }
+}
+
+const INIT = {};
+const REDRAW = {};
+
+// ═══════════════════════════════════════════════════════════════════
+// 1. COMPLEX ARITHMETIC
+// ═══════════════════════════════════════════════════════════════════
+INIT.arith = () => {
+  const plotId = 'arith-plot';
+  const z1 = { x: 1.4, y: 0.8 };
+  const z2 = { x: -0.6, y: 1.3 };
+  state.arith = { z1, z2 };
+
+  function arrow(a, b, color, name, dash) {
+    return {
+      x: [a.x, b.x], y: [a.y, b.y],
+      mode: 'lines+markers',
+      line: { color, width: 3, dash: dash || 'solid' },
+      marker: { size: [0, 10], symbol: ['circle', 'arrow-bar-up'], color, angleref: 'previous' },
+      name,
+      hoverinfo: 'name+x+y',
+    };
+  }
+
+  function labelPoint(p, text, color) {
+    return {
+      x: [p.x], y: [p.y],
+      mode: 'markers+text',
+      marker: { size: 12, color, line: { color: '#fff', width: 1 } },
+      text: [text],
+      textposition: 'top right',
+      textfont: { color, size: 13 },
+      name: text,
+      showlegend: false,
+    };
+  }
+
+  function build() {
+    const { z1, z2 } = state.arith;
+    const sum = C.add(z1, z2);
+    const prod = C.mul(z1, z2);
+    const conj = C.conj(z1);
+    const inv = C.inv(z1);
+    const origin = { x: 0, y: 0 };
+
+    const traces = [
+      // grid lines for parallelogram (addition)
+      { x: [z1.x, sum.x], y: [z1.y, sum.y], mode: 'lines', line: { color: 'rgba(255,255,255,0.18)', width: 1, dash: 'dot' }, showlegend: false, hoverinfo: 'skip' },
+      { x: [z2.x, sum.x], y: [z2.y, sum.y], mode: 'lines', line: { color: 'rgba(255,255,255,0.18)', width: 1, dash: 'dot' }, showlegend: false, hoverinfo: 'skip' },
+
+      arrow(origin, z1, COL.accent, 'z₁'),
+      arrow(origin, z2, COL.accent2, 'z₂'),
+      arrow(origin, sum, COL.accent3, 'z₁ + z₂'),
+      arrow(origin, prod, COL.purple, 'z₁ · z₂'),
+      arrow(origin, conj, COL.warn, 'conj(z₁)', 'dot'),
+      arrow(origin, inv, '#ff9ccf', '1/z₁', 'dash'),
+
+      labelPoint(z1, `z₁`, COL.accent),
+      labelPoint(z2, `z₂`, COL.accent2),
+    ];
+
+    const layout = {
+      ...LAYOUT,
+      xaxis: { ...LAYOUT.xaxis, range: [-4, 4], title: 'Re', scaleanchor: 'y', scaleratio: 1 },
+      yaxis: { ...LAYOUT.yaxis, range: [-3, 3], title: 'Im' },
+      showlegend: true,
+    };
+
+    Plotly.react(plotId, traces, layout, { responsive: true, scrollZoom: true, displayModeBar: false, editable: false });
+
+    const rd = document.getElementById('arith-readout');
+    rd.innerHTML = `
+      <span class="lbl">z₁</span> = <span class="z1">${fmtC(z1)}</span> = ${fmtPolar(z1)}<br>
+      <span class="lbl">z₂</span> = <span class="z2">${fmtC(z2)}</span> = ${fmtPolar(z2)}<br>
+      <span class="lbl">z₁ + z₂</span> = <span class="z3">${fmtC(sum)}</span>
+      &nbsp;·&nbsp;
+      <span class="lbl">z₁ · z₂</span> = ${fmtC(prod)} = ${fmtPolar(prod)}<br>
+      <span class="lbl">conj(z₁)</span> = ${fmtC(conj)}
+      &nbsp;·&nbsp;
+      <span class="lbl">1/z₁</span> = ${fmtC(inv)} = ${fmtPolar(inv)}
+    `;
+  }
+
+  build();
+
+  // Drag handling via relayout with sliders instead — simpler: use a tight pair of sliders for z1, z2
+  const ids = [
+    ['arith-z1-re', v => { state.arith.z1.x = v; }],
+    ['arith-z1-im', v => { state.arith.z1.y = v; }],
+    ['arith-z2-re', v => { state.arith.z2.x = v; }],
+    ['arith-z2-im', v => { state.arith.z2.y = v; }],
+  ];
+  for (const [id, set] of ids) {
+    const s = document.getElementById(id);
+    const v = document.getElementById(id + '-v');
+    s.addEventListener('input', () => {
+      const x = parseFloat(s.value);
+      set(x);
+      v.textContent = x.toFixed(2);
+      build();
+    });
+  }
+  REDRAW.arith = build;
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// 2. ROOTS OF UNITY (and roots of arbitrary z₀)
+// ═══════════════════════════════════════════════════════════════════
+INIT.roots = () => {
+  const plotId = 'roots-plot';
+  state.roots = { n: 6, z0re: 1, z0im: 0 };
+
+  function build() {
+    const { n, z0re, z0im } = state.roots;
+    const z0 = { x: z0re, y: z0im };
+    const r0 = C.abs(z0);
+    const t0 = C.arg(z0);
+    const R = Math.pow(r0, 1 / n);
+
+    // unit / base circle
+    const circT = linspace(0, 2 * Math.PI, 200);
+    const circ = {
+      x: circT.map(t => R * Math.cos(t)),
+      y: circT.map(t => R * Math.sin(t)),
+      mode: 'lines',
+      line: { color: 'rgba(108,140,255,0.35)', width: 1.5, dash: 'dot' },
+      name: `|w| = |z₀|^(1/n) = ${R.toFixed(3)}`,
+      hoverinfo: 'skip',
+    };
+
+    // n roots
+    const roots = [];
+    for (let k = 0; k < n; k++) {
+      const t = (t0 + 2 * Math.PI * k) / n;
+      roots.push({ x: R * Math.cos(t), y: R * Math.sin(t) });
+    }
+    const rx = roots.map(r => r.x);
+    const ry = roots.map(r => r.y);
+
+    // polygon
+    const polyX = [...rx, rx[0]];
+    const polyY = [...ry, ry[0]];
+
+    // spoke lines from origin to each root
+    const spokes = { x: [], y: [] };
+    for (const r of roots) {
+      spokes.x.push(0, r.x, null);
+      spokes.y.push(0, r.y, null);
+    }
+
+    const traces = [
+      circ,
+      { ...spokes, mode: 'lines', line: { color: 'rgba(255,108,140,0.35)', width: 1 }, showlegend: false, hoverinfo: 'skip' },
+      { x: polyX, y: polyY, mode: 'lines', line: { color: COL.accent3, width: 2 }, name: 'regular polygon' },
+      {
+        x: rx, y: ry,
+        mode: 'markers+text',
+        marker: { size: 11, color: COL.accent2, line: { color: '#fff', width: 1 } },
+        text: roots.map((_, k) => `w_${k}`),
+        textposition: 'top center',
+        textfont: { color: '#fff', size: 11 },
+        name: `${n} roots`,
+      },
+      // z0 itself
+      {
+        x: [z0.x], y: [z0.y],
+        mode: 'markers+text',
+        marker: { size: 14, color: COL.accent, symbol: 'star', line: { color: '#fff', width: 1 } },
+        text: ['z₀'], textposition: 'top right',
+        textfont: { color: COL.accent, size: 13 },
+        name: 'z₀',
+      },
+    ];
+
+    const M = Math.max(R, C.abs(z0)) * 1.25 + 0.3;
+    const layout = {
+      ...LAYOUT,
+      xaxis: { ...LAYOUT.xaxis, range: [-M, M], title: 'Re', scaleanchor: 'y', scaleratio: 1 },
+      yaxis: { ...LAYOUT.yaxis, range: [-M, M], title: 'Im' },
+      showlegend: true,
+    };
+
+    Plotly.react(plotId, traces, layout, { responsive: true, scrollZoom: true, displayModeBar: false });
+
+    const rd = document.getElementById('roots-readout');
+    const rootsStr = roots.map((r, k) => `w_${k} = ${fmtC(r, 3)}`).join('<br>');
+    rd.innerHTML = `
+      <span class="lbl">z₀</span> = ${fmtC(z0)} = ${fmtPolar(z0)}<br>
+      <span class="lbl">n</span> = ${n} · <span class="lbl">|w|</span> = ${R.toFixed(4)}<br>
+      ${rootsStr}
+    `;
+  }
+
+  const nSlider = document.getElementById('roots-n');
+  const nVal = document.getElementById('roots-n-v');
+  nSlider.addEventListener('input', () => {
+    state.roots.n = parseInt(nSlider.value);
+    nVal.textContent = nSlider.value;
+    build();
+  });
+  for (const [id, key] of [['roots-re', 'z0re'], ['roots-im', 'z0im']]) {
+    const s = document.getElementById(id);
+    const v = document.getElementById(id + '-v');
+    s.addEventListener('input', () => {
+      state.roots[key] = parseFloat(s.value);
+      v.textContent = parseFloat(s.value).toFixed(2);
+      build();
+    });
+  }
+  build();
+  REDRAW.roots = build;
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// 3. EULER'S FORMULA
+// ═══════════════════════════════════════════════════════════════════
+INIT.euler = () => {
+  state.euler = { theta: Math.PI / 4 };
+
+  function build() {
+    const th = state.euler.theta;
+
+    // Unit circle
+    const circT = linspace(0, 2 * Math.PI, 300);
+    const circ = {
+      x: circT.map(t => Math.cos(t)),
+      y: circT.map(t => Math.sin(t)),
+      mode: 'lines',
+      line: { color: 'rgba(108,140,255,0.4)', width: 1.5, dash: 'dot' },
+      name: 'unit circle',
+      hoverinfo: 'skip',
+    };
+
+    // Traversed arc 0..theta
+    const arcT = linspace(0, th, Math.max(2, Math.ceil(Math.abs(th) * 30)));
+    const arc = {
+      x: arcT.map(t => Math.cos(t)),
+      y: arcT.map(t => Math.sin(t)),
+      mode: 'lines',
+      line: { color: COL.accent3, width: 3 },
+      name: 'arc traversed',
+    };
+
+    // e^(iθ)
+    const P = { x: Math.cos(th), y: Math.sin(th) };
+
+    const traces = [
+      circ,
+      arc,
+      // Real projection
+      { x: [P.x, P.x], y: [0, P.y], mode: 'lines', line: { color: COL.accent, width: 2, dash: 'dash' }, name: 'Im proj', hoverinfo: 'skip' },
+      { x: [0, P.x], y: [P.y, P.y], mode: 'lines', line: { color: COL.accent2, width: 2, dash: 'dash' }, name: 'Re proj', hoverinfo: 'skip' },
+      // Radius vector
+      { x: [0, P.x], y: [0, P.y], mode: 'lines+markers', line: { color: '#fff', width: 2 }, marker: { size: [0, 12], color: '#fff' }, name: 'e^(iθ)' },
+      {
+        x: [P.x], y: [P.y],
+        mode: 'markers+text',
+        marker: { size: 14, color: COL.accent3 },
+        text: [`e^(i·${th.toFixed(2)})`],
+        textposition: 'top right',
+        textfont: { color: COL.accent3, size: 12 },
+        showlegend: false,
+      },
+    ];
+
+    Plotly.react('euler-plot', traces, {
+      ...LAYOUT,
+      xaxis: { ...LAYOUT.xaxis, range: [-1.5, 1.5], title: 'Re', scaleanchor: 'y', scaleratio: 1 },
+      yaxis: { ...LAYOUT.yaxis, range: [-1.5, 1.5], title: 'Im' },
+    }, { responsive: true, displayModeBar: false });
+
+    // cos and sin against theta
+    const ts = linspace(-2 * Math.PI, 2 * Math.PI, 400);
+    const cosTrace = { x: ts, y: ts.map(Math.cos), mode: 'lines', line: { color: COL.accent2, width: 2.5 }, name: 'cos θ (= Re)' };
+    const sinTrace = { x: ts, y: ts.map(Math.sin), mode: 'lines', line: { color: COL.accent, width: 2.5 }, name: 'sin θ (= Im)' };
+    const marker = {
+      x: [th, th], y: [Math.cos(th), Math.sin(th)],
+      mode: 'markers',
+      marker: { size: 12, color: [COL.accent2, COL.accent], line: { color: '#fff', width: 1 } },
+      name: 'at θ',
+      showlegend: false,
+    };
+    const vline = { x: [th, th], y: [-1.3, 1.3], mode: 'lines', line: { color: 'rgba(255,255,255,0.35)', width: 1, dash: 'dot' }, hoverinfo: 'skip', showlegend: false };
+    Plotly.react('euler-plot-rex', [cosTrace, vline, marker], {
+      ...LAYOUT,
+      xaxis: { ...LAYOUT.xaxis, range: [-2 * Math.PI, 2 * Math.PI], title: 'θ' },
+      yaxis: { ...LAYOUT.yaxis, range: [-1.3, 1.3], title: 'Re = cos θ' },
+      showlegend: false,
+    }, { responsive: true, displayModeBar: false });
+    Plotly.react('euler-plot-imy', [sinTrace, vline, { ...marker, x: [th], y: [Math.sin(th)], marker: { ...marker.marker, color: COL.accent } }], {
+      ...LAYOUT,
+      xaxis: { ...LAYOUT.xaxis, range: [-2 * Math.PI, 2 * Math.PI], title: 'θ' },
+      yaxis: { ...LAYOUT.yaxis, range: [-1.3, 1.3], title: 'Im = sin θ' },
+      showlegend: false,
+    }, { responsive: true, displayModeBar: false });
+
+    document.getElementById('euler-readout').innerHTML = `
+      <span class="lbl">θ</span> = ${th.toFixed(4)} rad  (${(th * 180 / Math.PI).toFixed(2)}°)<br>
+      <span class="z1">e^(iθ)</span> = <span class="z2">cos θ + i sin θ</span> = ${P.x.toFixed(4)} + ${P.y.toFixed(4)} i<br>
+      <span class="lbl">|e^(iθ)|</span> = 1 for all real θ &nbsp;·&nbsp; the unit circle is the orbit
+    `;
+  }
+
+  const s = document.getElementById('euler-theta');
+  const v = document.getElementById('euler-theta-v');
+  s.addEventListener('input', () => {
+    state.euler.theta = parseFloat(s.value);
+    v.textContent = state.euler.theta.toFixed(3);
+    build();
+  });
+  build();
+  REDRAW.euler = build;
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// 4. ANALYTIC FUNCTIONS & CAUCHY–RIEMANN
+// ═══════════════════════════════════════════════════════════════════
+const ANALYTIC_FNS = {
+  'z^2':  { label: 'f(z) = z²',   f: z => C.mul(z, z),
+    // analytic (entire)
+    du_dx: (x, y) => 2 * x, du_dy: (x, y) => -2 * y,
+    dv_dx: (x, y) => 2 * y, dv_dy: (x, y) =>  2 * x,
+    analytic: true, note: 'Entire: polynomial in z.' },
+  'exp':  { label: 'f(z) = eᶻ',   f: z => C.exp(z),
+    du_dx: (x, y) => Math.exp(x) * Math.cos(y), du_dy: (x, y) => -Math.exp(x) * Math.sin(y),
+    dv_dx: (x, y) => Math.exp(x) * Math.sin(y), dv_dy: (x, y) =>  Math.exp(x) * Math.cos(y),
+    analytic: true, note: 'Entire: the complex exponential.' },
+  '1/z':  { label: 'f(z) = 1/z',  f: z => C.inv(z),
+    // f = (x − iy)/(x²+y²) → u = x/r², v = −y/r²
+    du_dx: (x, y) => (y*y - x*x) / Math.pow(x*x + y*y, 2),
+    du_dy: (x, y) => -2*x*y    / Math.pow(x*x + y*y, 2),
+    dv_dx: (x, y) =>  2*x*y    / Math.pow(x*x + y*y, 2),
+    dv_dy: (x, y) => (y*y - x*x) / Math.pow(x*x + y*y, 2),
+    analytic: true, note: 'Analytic except at z = 0 (simple pole).' },
+  'zbar': { label: 'f(z) = z̄ (conjugate)', f: z => C.conj(z),
+    // u = x, v = -y  → du/dx=1, du/dy=0, dv/dx=0, dv/dy=-1
+    du_dx: () => 1,  du_dy: () => 0,
+    dv_dx: () => 0,  dv_dy: () => -1,
+    analytic: false, note: 'CR fails everywhere — conjugation is the canonical non-analytic example.' },
+  '|z|^2': { label: 'f(z) = |z|² = z·z̄', f: z => ({ x: z.x*z.x + z.y*z.y, y: 0 }),
+    // u = x² + y², v = 0  → du/dx=2x, du/dy=2y, dv=0
+    du_dx: (x, y) => 2 * x,  du_dy: (x, y) => 2 * y,
+    dv_dx: () => 0,          dv_dy: () => 0,
+    analytic: false, note: 'Real-differentiable as a map ℝ²→ℝ², but CR holds only at z = 0.' },
+};
+
+INIT.analytic = () => {
+  state.analytic = { key: 'z^2' };
+
+  function build() {
+    const fn = ANALYTIC_FNS[state.analytic.key];
+    const N = 48;
+    const xs = linspace(-1.8, 1.8, N);
+    const ys = linspace(-1.8, 1.8, N);
+    const U = [], V = [];
+    for (let j = 0; j < N; j++) {
+      const urow = [], vrow = [];
+      for (let i = 0; i < N; i++) {
+        const z = { x: xs[i], y: ys[j] };
+        try {
+          const w = fn.f(z);
+          const u = w.x, v = w.y;
+          urow.push(isFinite(u) ? clamp(u, -6, 6) : null);
+          vrow.push(isFinite(v) ? clamp(v, -6, 6) : null);
+        } catch { urow.push(null); vrow.push(null); }
+      }
+      U.push(urow); V.push(vrow);
+    }
+
+    Plotly.react('analytic-u', [{
+      type: 'surface', x: xs, y: ys, z: U,
+      colorscale: 'Viridis', showscale: false, opacity: 0.95,
+      contours: { z: { show: true, color: '#ffffff', width: 1 } },
+    }], surfaceLayout('u(x, y) = Re f'), { responsive: true, displayModeBar: false });
+
+    Plotly.react('analytic-v', [{
+      type: 'surface', x: xs, y: ys, z: V,
+      colorscale: 'Cividis', showscale: false, opacity: 0.95,
+      contours: { z: { show: true, color: '#ffffff', width: 1 } },
+    }], surfaceLayout('v(x, y) = Im f'), { responsive: true, displayModeBar: false });
+
+    // Sample CR at a handful of points
+    const tests = [[0.3, 0.4], [-0.7, 0.2], [1.0, -0.5], [0.0, 0.0]];
+    const tol = 1e-6;
+    let rows = '';
+    for (const [x, y] of tests) {
+      let ux, uy, vx, vy;
+      try { ux = fn.du_dx(x, y); uy = fn.du_dy(x, y); vx = fn.dv_dx(x, y); vy = fn.dv_dy(x, y); }
+      catch { ux = uy = vx = vy = NaN; }
+      const cr1 = Math.abs(ux - vy) < Math.max(tol, 1e-4 * (Math.abs(ux) + Math.abs(vy)));
+      const cr2 = Math.abs(uy + vx) < Math.max(tol, 1e-4 * (Math.abs(uy) + Math.abs(vx)));
+      const ok = cr1 && cr2;
+      rows += `<span class="${ok ? 'ok' : 'bad'}">(${x.toFixed(1)}, ${y.toFixed(1)}):  ∂u/∂x=${ux.toFixed(3)}, ∂v/∂y=${vy.toFixed(3)}  |  ∂u/∂y=${uy.toFixed(3)}, −∂v/∂x=${(-vx).toFixed(3)}  →  ${ok ? 'CR holds' : 'CR fails'}</span><br>`;
+    }
+    document.getElementById('analytic-cr').innerHTML = `
+      <div class="lbl" style="color:var(--muted); margin-bottom:0.4rem">Cauchy–Riemann tests at sample points (analytic overall: <b class="${fn.analytic ? 'ok' : 'bad'}">${fn.analytic ? 'YES' : 'NO'}</b>)</div>
+      ${rows}
+      <div style="margin-top:0.4rem; color:var(--muted)">${fn.note}</div>
+    `;
+  }
+
+  function surfaceLayout(title) {
+    return {
+      paper_bgcolor: 'transparent',
+      font: { color: '#c0c0d0', size: 11 },
+      margin: { l: 0, r: 0, t: 30, b: 0 },
+      title: { text: title, font: { color: '#e0e0e8', size: 13 } },
+      scene: {
+        xaxis: { gridcolor: COL.grid, zerolinecolor: COL.axis, color: '#c0c0d0', title: 'x' },
+        yaxis: { gridcolor: COL.grid, zerolinecolor: COL.axis, color: '#c0c0d0', title: 'y' },
+        zaxis: { gridcolor: COL.grid, zerolinecolor: COL.axis, color: '#c0c0d0' },
+        bgcolor: 'rgba(0,0,0,0)',
+        camera: { eye: { x: 1.4, y: 1.4, z: 1.1 } },
+        aspectratio: { x: 1, y: 1, z: 0.6 },
+      },
+    };
+  }
+
+  const sel = document.getElementById('analytic-select');
+  Object.keys(ANALYTIC_FNS).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = ANALYTIC_FNS[k].label;
+    sel.appendChild(o);
+  });
+  sel.addEventListener('change', () => { state.analytic.key = sel.value; build(); });
+  build();
+  REDRAW.analytic = build;
+};
+
+function clamp(x, lo, hi) { return x < lo ? lo : x > hi ? hi : x; }
+
+// ═══════════════════════════════════════════════════════════════════
+// 5. SINGULARITIES & LAURENT EXPANSION
+// ═══════════════════════════════════════════════════════════════════
+const SING_KINDS = {
+  removable: {
+    label: 'Removable — (sin z) / z',
+    f: z => {
+      // sin(z)/z, removable at 0 (value 1). Use series for small |z|.
+      if (C.abs(z) < 1e-3) return { x: 1, y: 0 };
+      // sin z = (e^{iz} - e^{-iz}) / (2i)
+      const iz = { x: -z.y, y: z.x };
+      const miz = { x: z.y, y: -z.x };
+      const a = C.exp(iz); const b = C.exp(miz);
+      const diff = { x: a.x - b.x, y: a.y - b.y };
+      // divide by 2i: (p + qi)/(2i) = (q/2) - (p/2)i
+      const sinZ = { x: diff.y / 2, y: -diff.x / 2 };
+      return C.div(sinZ, z);
+    },
+    note: 'The series sin z / z = 1 − z²/3! + z⁴/5! − ··· has no negative powers — the singularity lifts.',
+  },
+  pole: {
+    label: 'Pole — 1 / z^m',
+    f: z => {
+      const m = state.sing.m;
+      let p = { x: 1, y: 0 };
+      for (let k = 0; k < m; k++) p = C.mul(p, z);
+      return C.inv(p);
+    },
+    note: 'A pole of order m: |f(z)| blows up like 1/|z|^m. Residue equals the coefficient of 1/z in the Laurent series.',
+  },
+  essential: {
+    label: 'Essential — e^(1/z)',
+    f: z => C.exp(C.inv(z)),
+    note: 'Casorati–Weierstrass: near an essential singularity, f attains values arbitrarily close to every complex number. Visible chaotic interference near z=0.',
+  },
+};
+
+INIT.sing = () => {
+  state.sing = { kind: 'pole', m: 2 };
+
+  function build() {
+    const N = 110;
+    const R = 1.5;
+    const xs = linspace(-R, R, N);
+    const ys = linspace(-R, R, N);
+    const Z = [];
+    for (let j = 0; j < N; j++) {
+      const row = [];
+      for (let i = 0; i < N; i++) {
+        const z = { x: xs[i], y: ys[j] };
+        let v;
+        try {
+          const w = SING_KINDS[state.sing.kind].f(z);
+          v = Math.log10(1 + C.abs(w));
+          if (!isFinite(v)) v = null;
+          else v = clamp(v, 0, 5);
+        } catch { v = null; }
+        row.push(v);
+      }
+      Z.push(row);
+    }
+
+    Plotly.react('sing-plot', [{
+      type: 'heatmap', x: xs, y: ys, z: Z,
+      colorscale: 'Inferno', zmin: 0, zmax: 5,
+      colorbar: { title: { text: 'log₁₀(1+|f|)', font: { color: '#c0c0d0' } }, tickcolor: '#c0c0d0', tickfont: { color: '#c0c0d0' } },
+    }], {
+      ...LAYOUT,
+      xaxis: { ...LAYOUT.xaxis, title: 'Re z', scaleanchor: 'y', scaleratio: 1, range: [-R, R] },
+      yaxis: { ...LAYOUT.yaxis, title: 'Im z', range: [-R, R] },
+      annotations: [{
+        x: 0, y: 0, text: 'z₀ = 0',
+        showarrow: true, arrowcolor: '#fff', ax: 30, ay: -30,
+        font: { color: '#fff', size: 12 }, arrowhead: 2,
+      }],
+    }, { responsive: true, displayModeBar: false });
+
+    const mRow = document.getElementById('sing-m-row');
+    mRow.style.display = (state.sing.kind === 'pole') ? '' : 'none';
+    document.getElementById('sing-readout').innerHTML = `
+      <span class="lbl">Type:</span> <b>${SING_KINDS[state.sing.kind].label}</b>
+      ${state.sing.kind === 'pole' ? `· <span class="lbl">order m =</span> ${state.sing.m}` : ''}<br>
+      <span style="color: var(--muted)">${SING_KINDS[state.sing.kind].note}</span>
+    `;
+  }
+
+  document.querySelectorAll('.sing-kind-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      state.sing.kind = b.dataset.kind;
+      document.querySelectorAll('.sing-kind-btn').forEach(bb => bb.classList.toggle('active', bb === b));
+      build();
+    });
+  });
+  const ms = document.getElementById('sing-m');
+  const mv = document.getElementById('sing-m-v');
+  ms.addEventListener('input', () => {
+    state.sing.m = parseInt(ms.value);
+    mv.textContent = ms.value;
+    build();
+  });
+  build();
+  REDRAW.sing = build;
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// 6. RESIDUE THEOREM
+// ═══════════════════════════════════════════════════════════════════
+/*
+  Rational functions with simple poles — compute residues analytically.
+  Each entry lists: poles and the residue at each.
+*/
+const RES_FNS = {
+  f1: {
+    label: '1 / (z² + 1)',
+    // poles at ±i, simple;  res at i  = 1/(2i) = -i/2
+    //                       res at -i = 1/(-2i) = i/2
+    poles: [
+      { z: { x: 0, y:  1 }, res: { x: 0, y: -0.5 } },
+      { z: { x: 0, y: -1 }, res: { x: 0, y:  0.5 } },
+    ],
+    f: z => C.inv({ x: z.x*z.x - z.y*z.y + 1, y: 2*z.x*z.y }),
+  },
+  f2: {
+    label: 'z / (z² − 1)',
+    // poles at ±1; res at 1 = 1/(2) · 1 = 1/2; res at -1 = (-1)/(-2) = 1/2
+    poles: [
+      { z: { x:  1, y: 0 }, res: { x: 0.5, y: 0 } },
+      { z: { x: -1, y: 0 }, res: { x: 0.5, y: 0 } },
+    ],
+    f: z => C.div(z, { x: z.x*z.x - z.y*z.y - 1, y: 2*z.x*z.y }),
+  },
+  f3: {
+    label: 'e^z / (z² + 4)',
+    // poles at ±2i; res at 2i = e^(2i) / (4i); res at -2i = e^(-2i)/(-4i)
+    poles: (() => {
+      const a = C.exp({ x: 0, y:  2 });       // e^(2i)
+      const b = C.exp({ x: 0, y: -2 });       // e^(-2i)
+      const r1 = C.div(a, { x: 0, y:  4 });   // a / 4i
+      const r2 = C.div(b, { x: 0, y: -4 });   // b / (-4i)
+      return [
+        { z: { x: 0, y:  2 }, res: r1 },
+        { z: { x: 0, y: -2 }, res: r2 },
+      ];
+    })(),
+    f: z => C.div(C.exp(z), { x: z.x*z.x - z.y*z.y + 4, y: 2*z.x*z.y }),
+  },
+};
+
+INIT.residue = () => {
+  state.residue = { key: 'f1', cx: 0, cy: 0, r: 1.5, shape: 'circle' };
+
+  const sel = document.getElementById('residue-select');
+  Object.keys(RES_FNS).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = RES_FNS[k].label;
+    sel.appendChild(o);
+  });
+  sel.addEventListener('change', () => { state.residue.key = sel.value; build(); });
+
+  for (const [id, key] of [['res-cx', 'cx'], ['res-cy', 'cy'], ['res-r', 'r']]) {
+    const s = document.getElementById(id);
+    const v = document.getElementById(id + '-v');
+    s.addEventListener('input', () => {
+      state.residue[key] = parseFloat(s.value);
+      v.textContent = parseFloat(s.value).toFixed(2);
+      build();
+    });
+  }
+  document.querySelectorAll('.res-shape-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      state.residue.shape = b.dataset.shape;
+      document.querySelectorAll('.res-shape-btn').forEach(bb => bb.classList.toggle('active', bb === b));
+      build();
+    });
+  });
+
+  function enclosed(p, s) {
+    if (s.shape === 'circle') {
+      const d = Math.hypot(p.x - s.cx, p.y - s.cy);
+      return d < s.r;
+    }
+    // square of half-side r centred at (cx, cy)
+    return Math.abs(p.x - s.cx) < s.r && Math.abs(p.y - s.cy) < s.r;
+  }
+
+  function build() {
+    const fn = RES_FNS[state.residue.key];
+    // Heatmap of log|f|
+    const N = 80;
+    const xs = linspace(-3.5, 3.5, N);
+    const ys = linspace(-3.5, 3.5, N);
+    const Z = [];
+    for (let j = 0; j < N; j++) {
+      const row = [];
+      for (let i = 0; i < N; i++) {
+        const z = { x: xs[i], y: ys[j] };
+        try {
+          const w = fn.f(z);
+          row.push(clamp(Math.log10(1 + C.abs(w)), 0, 3));
+        } catch { row.push(null); }
+      }
+      Z.push(row);
+    }
+
+    // Contour γ
+    let gx, gy;
+    if (state.residue.shape === 'circle') {
+      const tt = linspace(0, 2 * Math.PI, 200);
+      gx = tt.map(t => state.residue.cx + state.residue.r * Math.cos(t));
+      gy = tt.map(t => state.residue.cy + state.residue.r * Math.sin(t));
+    } else {
+      const { cx, cy, r } = state.residue;
+      gx = [cx - r, cx + r, cx + r, cx - r, cx - r];
+      gy = [cy - r, cy - r, cy + r, cy + r, cy - r];
+    }
+
+    // Mark poles, highlight those enclosed
+    const poleX = fn.poles.map(p => p.z.x);
+    const poleY = fn.poles.map(p => p.z.y);
+    const poleIn = fn.poles.map(p => enclosed(p.z, state.residue));
+    const colors = poleIn.map(b => b ? COL.accent3 : COL.accent2);
+
+    const traces = [
+      {
+        type: 'heatmap', x: xs, y: ys, z: Z,
+        colorscale: 'Inferno', zmin: 0, zmax: 3,
+        colorbar: { title: { text: 'log₁₀(1+|f|)', font: { color: '#c0c0d0' } }, tickcolor: '#c0c0d0', tickfont: { color: '#c0c0d0' } },
+        showscale: true,
+      },
+      {
+        x: gx, y: gy, mode: 'lines',
+        line: { color: COL.accent, width: 3 },
+        name: 'contour γ',
+      },
+      {
+        x: poleX, y: poleY, mode: 'markers+text',
+        marker: { symbol: 'x', size: 14, color: colors, line: { color: '#fff', width: 2 } },
+        text: fn.poles.map((p, i) => `p${i+1}`),
+        textposition: 'top right', textfont: { color: '#fff', size: 11 },
+        name: 'poles',
+      },
+    ];
+
+    Plotly.react('residue-plot', traces, {
+      ...LAYOUT,
+      xaxis: { ...LAYOUT.xaxis, range: [-3.5, 3.5], title: 'Re z', scaleanchor: 'y', scaleratio: 1 },
+      yaxis: { ...LAYOUT.yaxis, range: [-3.5, 3.5], title: 'Im z' },
+    }, { responsive: true, displayModeBar: false });
+
+    // Sum of residues inside
+    let sumRe = 0, sumIm = 0;
+    const enclosedList = [];
+    fn.poles.forEach((p, i) => {
+      if (enclosed(p.z, state.residue)) {
+        sumRe += p.res.x;
+        sumIm += p.res.y;
+        enclosedList.push(`  Res(f, ${fmtC(p.z, 2)}) = ${fmtC(p.res, 4)}`);
+      }
+    });
+    const integral = { x: -2 * Math.PI * sumIm, y: 2 * Math.PI * sumRe };
+    document.getElementById('residue-readout').innerHTML = `
+      <span class="lbl">f(z)</span> = <b>${fn.label}</b><br>
+      <span class="lbl">γ:</span> ${state.residue.shape} at (${state.residue.cx.toFixed(2)}, ${state.residue.cy.toFixed(2)}), size ${state.residue.r.toFixed(2)}<br>
+      <span class="lbl">enclosed poles (${enclosedList.length}):</span><br>
+      ${enclosedList.length ? enclosedList.join('<br>') : '  <span class="bad">none</span>'}<br>
+      <span class="lbl">Σ residues</span> = ${fmtC({ x: sumRe, y: sumIm }, 4)}<br>
+      <span class="z3">∮<sub>γ</sub> f dz = 2πi · Σ Res = ${fmtC(integral, 4)}</span>
+    `;
+  }
+
+  build();
+  REDRAW.residue = build;
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// 7. RIEMANN SPHERE / STEREOGRAPHIC PROJECTION
+// ═══════════════════════════════════════════════════════════════════
+/*
+  Stereographic projection (from the north pole) of the unit sphere S²
+  in (X,Y,Z) space onto the complex plane at Z = 0:
+    (X, Y, Z)  →  z = (X + iY) / (1 − Z)     (Z ≠ 1)
+  Inverse:
+    (x, y)  →  ( 2x/(1+x²+y²), 2y/(1+x²+y²), (x²+y²−1)/(x²+y²+1) )
+  Infinity ↔ north pole (0, 0, 1).
+*/
+INIT.sphere = () => {
+  state.sphere = {};
+
+  // Sample points in ℂ (e.g., a grid) and show their sphere preimages.
+  const grid = [];
+  for (let gx = -3; gx <= 3; gx += 0.5) {
+    for (let gy = -3; gy <= 3; gy += 0.5) {
+      grid.push({ x: gx, y: gy });
+    }
+  }
+
+  function sphereOf(z) {
+    const r2 = z.x * z.x + z.y * z.y;
+    const d = 1 + r2;
+    return { X: 2 * z.x / d, Y: 2 * z.y / d, Z: (r2 - 1) / d };
+  }
+
+  // Build a smooth sphere mesh
+  const nU = 36, nV = 24;
+  const Xs = [], Ys = [], Zs = [];
+  for (let j = 0; j <= nV; j++) {
+    const v = j / nV * Math.PI;
+    const rowX = [], rowY = [], rowZ = [];
+    for (let i = 0; i <= nU; i++) {
+      const u = i / nU * 2 * Math.PI;
+      rowX.push(Math.sin(v) * Math.cos(u));
+      rowY.push(Math.sin(v) * Math.sin(u));
+      rowZ.push(Math.cos(v));
+    }
+    Xs.push(rowX); Ys.push(rowY); Zs.push(rowZ);
+  }
+
+  // highlight circles: equator, latitude +45°, and image of |z|=1 under projection (equator)
+  const eqT = linspace(0, 2 * Math.PI, 200);
+  const equator = {
+    x: eqT.map(t => Math.cos(t)),
+    y: eqT.map(t => Math.sin(t)),
+    z: eqT.map(() => 0),
+    mode: 'lines', type: 'scatter3d',
+    line: { color: COL.accent3, width: 4 }, name: '|z|=1 ↔ equator', showlegend: false,
+  };
+
+  // A few special mapped points
+  const labels = [
+    { z: { x: 0, y: 0 }, name: '0 ↔ south' },
+    { z: { x: 1, y: 0 }, name: '1' },
+    { z: { x: 0, y: 1 }, name: 'i' },
+    { z: { x: 2, y: 1 }, name: '2+i' },
+    { z: { x: -1.5, y: -1.5 }, name: '-1.5-1.5i' },
+  ];
+
+  function buildPlots() {
+    // 3D: sphere + grid preimages + special points + north-pole label
+    const gridPre = grid.map(z => sphereOf(z));
+    const sphereTrace = {
+      type: 'surface', x: Xs, y: Ys, z: Zs,
+      opacity: 0.35, showscale: false,
+      colorscale: [[0, '#1a1a24'], [1, '#3a3a5a']],
+      hoverinfo: 'skip',
+    };
+    const preTrace = {
+      type: 'scatter3d',
+      x: gridPre.map(p => p.X),
+      y: gridPre.map(p => p.Y),
+      z: gridPre.map(p => p.Z),
+      mode: 'markers',
+      marker: { size: 3, color: gridPre.map(p => p.Z), colorscale: 'Viridis', showscale: false },
+      name: 'ℂ grid on sphere',
+    };
+    const planeGrid = {
+      type: 'scatter3d',
+      x: grid.map(z => z.x),
+      y: grid.map(z => z.y),
+      z: grid.map(() => 0),
+      mode: 'markers',
+      marker: { size: 2, color: 'rgba(108,140,255,0.35)' },
+      name: 'ℂ grid (plane)',
+    };
+
+    const specials = labels.map(L => {
+      const p = sphereOf(L.z);
+      return {
+        type: 'scatter3d', mode: 'markers+text',
+        x: [L.z.x, p.X], y: [L.z.y, p.Y], z: [0, p.Z],
+        marker: { size: [6, 10], color: [COL.accent, COL.accent2], line: { color: '#fff', width: 1 } },
+        text: ['', L.name], textposition: 'top center', textfont: { color: '#fff', size: 11 },
+        name: L.name, showlegend: false,
+      };
+    });
+    // Lines from each special point through the north pole (visualise the stereographic ray)
+    const rays = labels.map(L => {
+      const p = sphereOf(L.z);
+      return {
+        type: 'scatter3d', mode: 'lines',
+        x: [0, p.X, L.z.x], y: [0, p.Y, L.z.y], z: [1, p.Z, 0],
+        line: { color: 'rgba(255,200,108,0.55)', width: 2, dash: 'dot' },
+        hoverinfo: 'skip', showlegend: false,
+      };
+    });
+
+    const northPole = {
+      type: 'scatter3d', mode: 'markers+text',
+      x: [0], y: [0], z: [1],
+      marker: { size: 10, color: COL.accent2 },
+      text: ['∞ (north pole)'], textposition: 'top center', textfont: { color: COL.accent2, size: 12 },
+      name: '∞', showlegend: false,
+    };
+
+    Plotly.react('sphere-plot', [sphereTrace, planeGrid, preTrace, equator, northPole, ...specials, ...rays], {
+      paper_bgcolor: 'transparent',
+      font: { color: '#c0c0d0' },
+      margin: { l: 0, r: 0, t: 10, b: 0 },
+      scene: {
+        xaxis: { gridcolor: COL.grid, zerolinecolor: COL.axis, color: '#c0c0d0', range: [-3.5, 3.5], title: 'X' },
+        yaxis: { gridcolor: COL.grid, zerolinecolor: COL.axis, color: '#c0c0d0', range: [-3.5, 3.5], title: 'Y' },
+        zaxis: { gridcolor: COL.grid, zerolinecolor: COL.axis, color: '#c0c0d0', range: [-1.2, 1.4], title: 'Z' },
+        bgcolor: 'rgba(0,0,0,0)',
+        camera: { eye: { x: 1.7, y: 1.7, z: 1.0 } },
+        aspectmode: 'manual', aspectratio: { x: 1, y: 1, z: 0.5 },
+      },
+      showlegend: false,
+    }, { responsive: true, displayModeBar: false });
+  }
+
+  buildPlots();
+  REDRAW.sphere = buildPlots;
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// BUILD THE CARDS
+// ═══════════════════════════════════════════════════════════════════
+function buildCardBodies() {
+  return {
+    arith: `
+      <div class="plot-container" id="arith-plot"></div>
+      <div class="readout" id="arith-readout"></div>
+      <div class="controls-row">
+        <label>Re(z₁)</label>
+        <input type="range" min="-2.5" max="2.5" step="0.05" value="1.4" id="arith-z1-re">
+        <span class="val" id="arith-z1-re-v">1.40</span>
+      </div>
+      <div class="controls-row">
+        <label>Im(z₁)</label>
+        <input type="range" min="-2.5" max="2.5" step="0.05" value="0.8" id="arith-z1-im">
+        <span class="val" id="arith-z1-im-v">0.80</span>
+      </div>
+      <div class="controls-row">
+        <label>Re(z₂)</label>
+        <input type="range" min="-2.5" max="2.5" step="0.05" value="-0.6" id="arith-z2-re">
+        <span class="val" id="arith-z2-re-v">−0.60</span>
+      </div>
+      <div class="controls-row">
+        <label>Im(z₂)</label>
+        <input type="range" min="-2.5" max="2.5" step="0.05" value="1.3" id="arith-z2-im">
+        <span class="val" id="arith-z2-im-v">1.30</span>
+      </div>
+      <div class="math-block">
+        Every complex number $z = x + iy$ lives on the Argand plane. Addition is the vector
+        parallelogram rule; multiplication rotates arguments and multiplies moduli:
+        $z_1 z_2 = |z_1||z_2|\\,e^{i(\\arg z_1 + \\arg z_2)}$.
+      </div>`,
+    roots: `
+      <div class="plot-container" id="roots-plot"></div>
+      <div class="readout" id="roots-readout"></div>
+      <div class="controls-row">
+        <label>n</label>
+        <input type="range" min="2" max="12" step="1" value="6" id="roots-n">
+        <span class="val" id="roots-n-v">6</span>
+      </div>
+      <div class="controls-row">
+        <label>Re(z₀)</label>
+        <input type="range" min="-2" max="2" step="0.05" value="1" id="roots-re">
+        <span class="val" id="roots-re-v">1.00</span>
+      </div>
+      <div class="controls-row">
+        <label>Im(z₀)</label>
+        <input type="range" min="-2" max="2" step="0.05" value="0" id="roots-im">
+        <span class="val" id="roots-im-v">0.00</span>
+      </div>
+      <div class="math-block">
+        If $z_0 = r e^{i\\theta}$, the $n$-th roots are
+        $w_k = r^{1/n}\\, e^{\\,i(\\theta + 2\\pi k)/n}$ for $k = 0, \\dots, n-1$,
+        evenly spaced around a circle of radius $r^{1/n}$. Setting $z_0 = 1$ gives the
+        classical $n$-th roots of unity.
+      </div>`,
+    euler: `
+      <div class="plot-container" id="euler-plot"></div>
+      <div class="plot-pair">
+        <div class="plot-container" id="euler-plot-rex"></div>
+        <div class="plot-container" id="euler-plot-imy"></div>
+      </div>
+      <div class="readout" id="euler-readout"></div>
+      <div class="controls-row">
+        <label>θ (rad)</label>
+        <input type="range" min="-6.283185" max="6.283185" step="0.02" value="0.785398" id="euler-theta">
+        <span class="val" id="euler-theta-v">0.785</span>
+      </div>
+      <div class="math-block">
+        Euler's identity is the bridge between the exponential and the trigonometric:
+        $e^{i\\theta} = \\cos\\theta + i\\sin\\theta$. It traces the unit circle, with real
+        and imaginary parts tracking cosine and sine. Setting $\\theta = \\pi$ gives
+        $e^{i\\pi} + 1 = 0$.
+      </div>`,
+    analytic: `
+      <div class="controls-row">
+        <label>f(z)</label>
+        <select id="analytic-select"></select>
+      </div>
+      <div class="two-col">
+        <div class="plot-container" id="analytic-u"></div>
+        <div class="plot-container" id="analytic-v"></div>
+      </div>
+      <div class="cr-status" id="analytic-cr"></div>
+      <div class="math-block">
+        Write $f(z) = u(x,y) + i\\,v(x,y)$. Complex differentiability at $z$ is equivalent
+        (for $C^1$ functions) to the Cauchy–Riemann equations holding there:
+        $\\;\\partial u/\\partial x = \\partial v/\\partial y,\\; \\partial u/\\partial y = -\\partial v/\\partial x.$
+        Holomorphic functions are extremely rigid — knowing $u$ determines $v$ up to a constant.
+      </div>`,
+    sing: `
+      <div class="plot-container" id="sing-plot"></div>
+      <div class="readout" id="sing-readout"></div>
+      <div class="controls-row">
+        <span class="lbl" style="color:var(--muted); font-family: inherit;">kind</span>
+        <button class="mini-btn sing-kind-btn" data-kind="removable">removable</button>
+        <button class="mini-btn sing-kind-btn active" data-kind="pole">pole</button>
+        <button class="mini-btn sing-kind-btn" data-kind="essential">essential</button>
+      </div>
+      <div class="controls-row" id="sing-m-row">
+        <label>pole order m</label>
+        <input type="range" min="1" max="5" step="1" value="2" id="sing-m">
+        <span class="val" id="sing-m-v">2</span>
+      </div>
+      <div class="math-block">
+        An isolated singularity $z_0$ of $f$ is <i>removable</i> if $f$ extends continuously,
+        a <i>pole of order m</i> if $(z-z_0)^m f(z)$ extends holomorphically (but $(z-z_0)^{m-1}f$
+        does not), and <i>essential</i> otherwise. The Laurent series
+        $f(z) = \\sum_{n=-\\infty}^{\\infty} a_n (z-z_0)^n$ diagnoses the type by looking at
+        how far the negative-index tail extends.
+      </div>`,
+    residue: `
+      <div class="controls-row">
+        <label>f(z)</label>
+        <select id="residue-select"></select>
+        <span class="lbl" style="color:var(--muted)">contour</span>
+        <button class="mini-btn res-shape-btn active" data-shape="circle">circle</button>
+        <button class="mini-btn res-shape-btn" data-shape="square">square</button>
+      </div>
+      <div class="plot-container" id="residue-plot"></div>
+      <div class="readout" id="residue-readout"></div>
+      <div class="controls-row">
+        <label>centre Re</label>
+        <input type="range" min="-3" max="3" step="0.05" value="0" id="res-cx">
+        <span class="val" id="res-cx-v">0.00</span>
+      </div>
+      <div class="controls-row">
+        <label>centre Im</label>
+        <input type="range" min="-3" max="3" step="0.05" value="0" id="res-cy">
+        <span class="val" id="res-cy-v">0.00</span>
+      </div>
+      <div class="controls-row">
+        <label>radius / half-side</label>
+        <input type="range" min="0.2" max="3" step="0.05" value="1.5" id="res-r">
+        <span class="val" id="res-r-v">1.50</span>
+      </div>
+      <div class="math-block">
+        For $f$ holomorphic on and inside a simple closed contour $\\gamma$ except at isolated
+        singularities $p_k$, the residue theorem states
+        $\\displaystyle \\oint_\\gamma f(z)\\,dz = 2\\pi i \\sum_k \\mathrm{Res}(f, p_k)$,
+        summing over the poles enclosed by $\\gamma$ (with the standard anti-clockwise
+        orientation). Move the contour to see the integral switch on and off.
+      </div>`,
+    sphere: `
+      <div class="plot-container" id="sphere-plot" style="height:620px"></div>
+      <div class="readout">
+        <span class="lbl">Stereographic projection</span> (from the north pole):<br>
+        (X, Y, Z) ↦ z = (X + iY) / (1 − Z), &nbsp; and &nbsp;
+        z ↦ ( 2x, 2y, x²+y²−1 ) / (1 + x²+y²).<br>
+        <span class="z3">South pole ↔ 0 &nbsp;·&nbsp; equator ↔ |z| = 1 &nbsp;·&nbsp; north pole ↔ ∞</span>
+      </div>
+      <div class="math-block">
+        The Riemann sphere $\\widehat{\\mathbb C} = \\mathbb C \\cup \\{\\infty\\}$ compactifies
+        the complex plane by adjoining a single point at infinity, and the result is a compact
+        Riemann surface. Stereographic projection gives an explicit bijection with the unit
+        2-sphere $S^2$, sending the point at infinity to the north pole. This is the natural
+        domain for Möbius transformations.
+      </div>`,
+  };
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────
+function boot() {
+  const btnC = document.getElementById('topic-buttons');
+  const cardC = document.getElementById('cards-container');
+  const bodies = buildCardBodies();
+
+  TOPICS.forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t.name;
+    b.dataset.id = t.id;
+    b.addEventListener('click', () => showTopic(t.id));
+    btnC.appendChild(b);
+
+    const card = createCard(t, bodies[t.id]);
+    cardC.appendChild(card);
+  });
+
+  showTopic(TOPICS[0].id);
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
